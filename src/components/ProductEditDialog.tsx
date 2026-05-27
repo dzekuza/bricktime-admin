@@ -57,6 +57,7 @@ const BLANK: Omit<Product, 'id'> = {
   release_date: null,
   early_access_tiers: [],
   early_access_hours: 48,
+  isDangerous: false,
 }
 
 export function ProductEditDialog({ product, open, onOpenChange, onSave, nextId = 0 }: ProductEditDialogProps) {
@@ -758,6 +759,22 @@ export function ProductEditDialog({ product, open, onOpenChange, onSave, nextId 
                   </Select>
                   <p className="text-xs text-muted-foreground">Controls visibility and availability.</p>
                 </div>
+              </div>
+
+              <Separator />
+
+              <div className="flex flex-col gap-1.5">
+                <Label>Safety warning</Label>
+                <label className="flex items-center gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={form.isDangerous ?? false}
+                    onChange={(e) => set('isDangerous', e.target.checked)}
+                    className="rounded border-border size-4"
+                  />
+                  <span className="text-sm">Mark as dangerous / not suitable for young children</span>
+                </label>
+                <p className="text-xs text-muted-foreground">Shows a warning badge on the product image gallery.</p>
               </div>
 
               <Separator />

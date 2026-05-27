@@ -32,6 +32,7 @@ export interface Product {
   release_date?: string | null
   early_access_tiers?: string[]
   early_access_hours?: number
+  isDangerous?: boolean
 }
 
 export const products: Product[] = []
