@@ -43,7 +43,7 @@ export function Products() {
   useEffect(() => {
     supabase
       .from('products')
-      .select('id, title, subtitle, description, category, year, bricks, minifigs, build_time, value, rating, tier, status, image_url, gallery, faq, bags, story, minifig, compatibility, release_date, early_access_tiers, early_access_hours')
+      .select('id, title, subtitle, description, category, year, bricks, minifigs, build_time, value, rating, tier, status, image_url, gallery, faq, bags, story, minifig, compatibility, release_date, early_access_tiers, early_access_hours, isDangerous')
       .order('id')
       .then(({ data, error }) => {
         if (error) console.error('Failed to load products:', error.message)
