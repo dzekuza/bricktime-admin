@@ -11,6 +11,13 @@ export interface Order {
   dueDate: string
   amount: number
   returnNote?: string
+  // LP EXPRESS shipping
+  homeDelivery?: boolean
+  terminalName?: string | null
+  barcode?: string | null // outbound
+  trackingState?: string | null
+  returnBarcode?: string | null
+  returnTrackingState?: string | null
 }
 
 export const orders: Order[] = [

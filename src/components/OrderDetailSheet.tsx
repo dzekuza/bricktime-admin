@@ -10,8 +10,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { type Order, type OrderStatus, orderStatusColors } from '@/data/orders'
+import { createLabel, fetchLabelPdf, downloadPdf } from '@/lib/lpexpress'
 
 function noteKey(orderId: string) {
   return `admin_note_order_${orderId}`
@@ -22,6 +24,7 @@ interface OrderDetailSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onStatusChange: (order: Order, status: OrderStatus, note?: string) => void
+  onShippingUpdate?: (orderId: string, patch: Partial<Order>) => void
 }
 
 const statusActions: { status: OrderStatus; label: string }[] = [
@@ -40,18 +43,55 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
-export function OrderDetailSheet({ order, open, onOpenChange, onStatusChange }: OrderDetailSheetProps) {
+export function OrderDetailSheet({ order, open, onOpenChange, onStatusChange, onShippingUpdate }: OrderDetailSheetProps) {
   const [returnStep, setReturnStep] = useState<'actions' | 'accept' | 'decline'>('actions')
   const [customerMessage, setCustomerMessage] = useState('')
   const [adminNote, setAdminNote] = useState('')
   const [noteSaved, setNoteSaved] = useState(false)
+  const [phone, setPhone] = useState('')
+  const [shipBusy, setShipBusy] = useState<string | null>(null)
+  const [shipErr, setShipErr] = useState<string | null>(null)
 
   useEffect(() => {
     setReturnStep('actions')
     setCustomerMessage('')
     setAdminNote(order ? (localStorage.getItem(noteKey(order.id)) ?? '') : '')
     setNoteSaved(false)
+    setPhone('')
+    setShipErr(null)
+    setShipBusy(null)
   }, [order?.id])
+
+  async function generateOutboundLabel() {
+    if (!order) return
+    const p = phone.trim()
+    if (!/^\+?\d{8,15}$/.test(p)) { setShipErr('Enter a valid phone (e.g. +37060000000)'); return }
+    setShipBusy('generate'); setShipErr(null)
+    try {
+      const res = await createLabel({
+        orderId: order.id,
+        receiver: { name: order.subscriberName, phone: p, email: order.subscriberEmail },
+      })
+      onShippingUpdate?.(order.id, { barcode: res.barcode, trackingState: 'LABEL_CREATED' })
+    } catch (e) {
+      setShipErr((e as Error).message)
+    } finally {
+      setShipBusy(null)
+    }
+  }
+
+  async function printLabel(parcel: 'outbound' | 'return') {
+    if (!order) return
+    setShipBusy(`print-${parcel}`); setShipErr(null)
+    try {
+      const b64 = await fetchLabelPdf(order.id, parcel)
+      downloadPdf(b64, `${parcel}-label-${order.id.slice(0, 8)}.pdf`)
+    } catch (e) {
+      setShipErr((e as Error).message)
+    } finally {
+      setShipBusy(null)
+    }
+  }
 
   function saveNote() {
     if (!order) return
@@ -228,6 +268,81 @@ export function OrderDetailSheet({ order, open, onOpenChange, onStatusChange }: 
               }
             />
             <Row label="Amount" value={`€${order.amount}`} />
+          </div>
+
+          <Separator className="my-5" />
+
+          {/* Shipping (LP EXPRESS) */}
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Shipping (LP EXPRESS)</p>
+          <div className="rounded-lg border divide-y">
+            <Row
+              label="Delivery"
+              value={
+                order.homeDelivery
+                  ? 'Courier — to door'
+                  : `Paštomatas${order.terminalName ? `: ${order.terminalName}` : ''}`
+              }
+            />
+            <Row
+              label="Outbound"
+              value={
+                order.barcode ? (
+                  <span className="font-mono text-xs">{order.barcode}</span>
+                ) : (
+                  <span className="text-muted-foreground">No label yet</span>
+                )
+              }
+            />
+            {order.trackingState && <Row label="Status" value={<Badge variant="secondary">{order.trackingState}</Badge>} />}
+            {order.returnBarcode && (
+              <Row label="Return" value={<span className="font-mono text-xs">{order.returnBarcode}</span>} />
+            )}
+            {order.returnTrackingState && (
+              <Row label="Return status" value={<Badge variant="secondary">{order.returnTrackingState}</Badge>} />
+            )}
+          </div>
+
+          <div className="mt-3 flex flex-col gap-2">
+            {/* Generate outbound label */}
+            {!order.barcode && !order.homeDelivery && order.terminalName && (
+              <div className="flex flex-col gap-2 rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Generate outbound label (customer phone required)</p>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="+37060000000"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="h-9"
+                  />
+                  <Button size="sm" onClick={generateOutboundLabel} disabled={shipBusy === 'generate'}>
+                    {shipBusy === 'generate' ? 'Generating…' : 'Generate'}
+                  </Button>
+                </div>
+              </div>
+            )}
+            {!order.barcode && !order.homeDelivery && !order.terminalName && (
+              <p className="text-xs text-muted-foreground">Customer hasn't selected a paštomatas yet.</p>
+            )}
+            {!order.barcode && order.homeDelivery && (
+              <p className="text-xs text-muted-foreground">
+                Courier delivery — the customer's address isn't stored. Create this label in LP self-service.
+              </p>
+            )}
+
+            {/* Print buttons */}
+            <div className="flex flex-wrap gap-2">
+              {order.barcode && (
+                <Button variant="outline" size="sm" onClick={() => printLabel('outbound')} disabled={shipBusy === 'print-outbound'}>
+                  {shipBusy === 'print-outbound' ? 'Preparing…' : 'Print outbound label'}
+                </Button>
+              )}
+              {order.returnBarcode && (
+                <Button variant="outline" size="sm" onClick={() => printLabel('return')} disabled={shipBusy === 'print-return'}>
+                  {shipBusy === 'print-return' ? 'Preparing…' : 'Print return label'}
+                </Button>
+              )}
+            </div>
+            {shipErr && <p className="text-xs text-destructive">{shipErr}</p>}
           </div>
 
           <Separator className="my-5" />

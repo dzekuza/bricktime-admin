@@ -61,6 +61,12 @@ export function Orders() {
           dueDate: o.due_date,
           amount: o.amount,
           returnNote: o.return_note ?? undefined,
+          homeDelivery: o.home_delivery ?? false,
+          terminalName: o.lp_terminal_name,
+          barcode: o.lp_barcode,
+          trackingState: o.lp_tracking_state,
+          returnBarcode: o.lp_return_barcode,
+          returnTrackingState: o.lp_return_tracking_state,
         })))
       }
       setLoading(false)
@@ -97,6 +103,11 @@ export function Orders() {
     if (error) { console.error('Status update failed:', error.message); return }
     setItems((prev) => prev.map((o) => ids.includes(o.id) ? { ...o, status, ...(note !== undefined ? { returnNote: note } : {}) } : o))
     setDetailTarget((prev) => prev && ids.includes(prev.id) ? { ...prev, status, ...(note !== undefined ? { returnNote: note } : {}) } : prev)
+  }
+
+  function handleShippingUpdate(orderId: string, patch: Partial<Order>) {
+    setItems((prev) => prev.map((o) => o.id === orderId ? { ...o, ...patch } : o))
+    setDetailTarget((prev) => prev && prev.id === orderId ? { ...prev, ...patch } : prev)
   }
 
   const columns = useMemo<ColumnDef<Order, unknown>[]>(() => [
@@ -304,6 +315,7 @@ export function Orders() {
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onStatusChange={(order, status, note) => handleSetStatus([order.id], status, note)}
+        onShippingUpdate={handleShippingUpdate}
       />
     </div>
   )
