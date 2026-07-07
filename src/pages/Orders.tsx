@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from 'react'
-import { MoreHorizontalIcon, SearchIcon } from 'lucide-react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
+import { MoreHorizontalIcon, RefreshCwIcon, SearchIcon } from 'lucide-react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,46 +33,57 @@ export function Orders() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [detailTarget, setDetailTarget] = useState<Order | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
+  const [syncing, setSyncing] = useState(false)
 
-  useEffect(() => {
-    async function load() {
-      const [
-        { data: orderRows },
-        { data: subRows },
-        { data: productRows },
-      ] = await Promise.all([
-        supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }),
-        supabaseAdmin.from('subscribers').select('id, name, email'),
-        supabaseAdmin.from('products').select('id, title'),
-      ])
+  const load = useCallback(async () => {
+    const [
+      { data: orderRows },
+      { data: subRows },
+      { data: productRows },
+    ] = await Promise.all([
+      supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }),
+      supabaseAdmin.from('subscribers').select('id, name, email'),
+      supabaseAdmin.from('products').select('id, title'),
+    ])
 
-      const subMap = Object.fromEntries((subRows ?? []).map((s) => [s.id, s]))
-      const productMap = Object.fromEntries((productRows ?? []).map((p) => [p.id, p]))
+    const subMap = Object.fromEntries((subRows ?? []).map((s) => [s.id, s]))
+    const productMap = Object.fromEntries((productRows ?? []).map((p) => [p.id, p]))
 
-      if (orderRows) {
-        setItems(orderRows.map((o) => ({
-          id: o.id,
-          subscriberName: subMap[o.subscriber_id]?.name ?? o.subscriber_id,
-          subscriberEmail: subMap[o.subscriber_id]?.email ?? '',
-          productTitle: productMap[o.product_id]?.title ?? `Product #${o.product_id}`,
-          productId: o.product_id,
-          status: o.status as OrderStatus,
-          startDate: o.start_date,
-          dueDate: o.due_date,
-          amount: o.amount,
-          returnNote: o.return_note ?? undefined,
-          homeDelivery: o.home_delivery ?? false,
-          terminalName: o.lp_terminal_name,
-          barcode: o.lp_barcode,
-          trackingState: o.lp_tracking_state,
-          returnBarcode: o.lp_return_barcode,
-          returnTrackingState: o.lp_return_tracking_state,
-        })))
-      }
-      setLoading(false)
+    if (orderRows) {
+      setItems(orderRows.map((o) => ({
+        id: o.id,
+        subscriberName: subMap[o.subscriber_id]?.name ?? o.subscriber_id,
+        subscriberEmail: subMap[o.subscriber_id]?.email ?? '',
+        productTitle: productMap[o.product_id]?.title ?? `Product #${o.product_id}`,
+        productId: o.product_id,
+        status: o.status as OrderStatus,
+        startDate: o.start_date,
+        dueDate: o.due_date,
+        amount: o.amount,
+        returnNote: o.return_note ?? undefined,
+        homeDelivery: o.home_delivery ?? false,
+        terminalName: o.lp_terminal_name,
+        barcode: o.lp_barcode,
+        trackingState: o.lp_tracking_state,
+        returnBarcode: o.lp_return_barcode,
+        returnTrackingState: o.lp_return_tracking_state,
+      })))
     }
-    load()
+    setLoading(false)
   }, [])
+
+  // Poll LP EXPRESS tracking; delivered parcels auto-activate server-side, so
+  // reload when anything flipped. Also runs automatically via pg_cron.
+  const syncTracking = useCallback(async () => {
+    setSyncing(true)
+    const { data, error } = await supabaseAdmin.functions.invoke('lpexpress-sync')
+    setSyncing(false)
+    if (error) { console.error('Tracking sync failed:', error.message); return }
+    if (data?.activated > 0) await load()
+  }, [load])
+
+  useEffect(() => { void load() }, [load])
+  useEffect(() => { void syncTracking() }, [syncTracking])
 
   const filtered = useMemo(() => items.filter((o) => {
     const q = search.toLowerCase()
@@ -225,9 +236,15 @@ export function Orders() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Orders</h1>
-        <p className="text-muted-foreground text-sm">{loading ? 'Loading…' : `${items.length} total rentals`}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Orders</h1>
+          <p className="text-muted-foreground text-sm">{loading ? 'Loading…' : `${items.length} total rentals`}</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void syncTracking()} disabled={syncing}>
+          <RefreshCwIcon className={cn('size-4', syncing && 'animate-spin')} />
+          Sync tracking
+        </Button>
       </div>
 
       {/* Stats */}
