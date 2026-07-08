@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import {
   planColors,
+  planLabels,
   subscriberStatusColors,
   type Subscriber,
   type SubscriberStatus,
@@ -149,7 +150,7 @@ export function Subscribers() {
       header: 'Plan',
       cell: ({ getValue }) => {
         const v = getValue<Subscriber['plan']>()
-        return <Badge className={cn('capitalize', planColors[v])}>{v}</Badge>
+        return <Badge className={cn('capitalize', planColors[v])}>{planLabels[v]}</Badge>
       },
       size: 100,
     },
@@ -277,11 +278,11 @@ export function Subscribers() {
           <SelectTrigger className="w-[140px]"><SelectValue placeholder="Plan" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All plans</SelectItem>
-            <SelectItem value="nano">Nano</SelectItem>
-            <SelectItem value="mini">Mini</SelectItem>
-            <SelectItem value="standard">Standard</SelectItem>
+            <SelectItem value="nano">Mėgėjas</SelectItem>
+            <SelectItem value="mini">Kūrėjas</SelectItem>
+            <SelectItem value="standard">Meistras</SelectItem>
             <SelectItem value="pro">Pro</SelectItem>
-            <SelectItem value="mega">Mega</SelectItem>
+            <SelectItem value="mega">Legenda</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>

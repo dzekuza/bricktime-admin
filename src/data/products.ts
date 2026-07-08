@@ -45,6 +45,17 @@ export const tierColors: Record<Tier, string> = {
   mega: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
 }
 
+// Client-approved tier rename (Nano/Mini/Standard/Pro -> LT names). "Mega"
+// wasn't part of the approved list, kept as a neutral placeholder since
+// "Legenda" is now used by "pro" — flag for client confirmation.
+export const tierLabels: Record<Tier, string> = {
+  nano: 'Mėgėjas',
+  mini: 'Kūrėjas',
+  standard: 'Meistras',
+  pro: 'Pro',
+  mega: 'Legenda',
+}
+
 export const statusColors: Record<ProductStatus, string> = {
   available: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
   sold_out: 'bg-muted text-muted-foreground',

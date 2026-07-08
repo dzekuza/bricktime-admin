@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { tierColors, statusColors, type Product, type Tier, type ProductStatus } from '@/data/products'
+import { tierColors, tierLabels, statusColors, type Product, type Tier, type ProductStatus } from '@/data/products'
 import { DataTable, SortableHeader, selectionColumn } from '@/components/DataTable'
 import { ProductEditDialog } from '@/components/ProductEditDialog'
 import { DeleteDialog } from '@/components/DeleteDialog'
@@ -163,7 +163,7 @@ export function Products() {
       header: 'Tier',
       cell: ({ getValue }) => {
         const v = getValue<Tier>()
-        return <Badge className={cn('capitalize', tierColors[v])}>{v}</Badge>
+        return <Badge className={cn('capitalize', tierColors[v])}>{tierLabels[v]}</Badge>
       },
       size: 100,
     },
@@ -250,11 +250,11 @@ export function Products() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All tiers</SelectItem>
-            <SelectItem value="nano">Nano</SelectItem>
-            <SelectItem value="mini">Mini</SelectItem>
-            <SelectItem value="standard">Standard</SelectItem>
+            <SelectItem value="nano">Mėgėjas</SelectItem>
+            <SelectItem value="mini">Kūrėjas</SelectItem>
+            <SelectItem value="standard">Meistras</SelectItem>
             <SelectItem value="pro">Pro</SelectItem>
-            <SelectItem value="mega">Mega</SelectItem>
+            <SelectItem value="mega">Legenda</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>

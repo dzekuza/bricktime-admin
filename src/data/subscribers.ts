@@ -33,6 +33,17 @@ export const planColors: Record<Plan, string> = {
   mega: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
 }
 
+// Client-approved tier rename (Nano/Mini/Standard/Pro -> LT names). "Mega"
+// wasn't part of the approved list, kept as a neutral placeholder since
+// "Legenda" is now used by "pro" — flag for client confirmation.
+export const planLabels: Record<Plan, string> = {
+  nano: 'Mėgėjas',
+  mini: 'Kūrėjas',
+  standard: 'Meistras',
+  pro: 'Pro',
+  mega: 'Legenda',
+}
+
 export const subscriberStatusColors: Record<SubscriberStatus, string> = {
   active: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
   paused: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',

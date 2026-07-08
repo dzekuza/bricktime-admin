@@ -19,7 +19,7 @@ function noteKey(subId: string) {
 }
 
 type Penalty = { amount: number; reason: string }
-import { type Subscriber, type SubscriberStatus, planColors, subscriberStatusColors } from '@/data/subscribers'
+import { type Subscriber, type SubscriberStatus, planColors, planLabels, subscriberStatusColors } from '@/data/subscribers'
 import { orderStatusColors, type OrderStatus } from '@/data/orders'
 import { supabase, supabaseAdmin } from '@/lib/supabase'
 
@@ -201,7 +201,7 @@ export function SubscriberProfileSheet({
             <p className="text-sm text-muted-foreground">{subscriber.email}</p>
             <div className="flex items-center gap-2 mt-1">
               <Badge className={cn('capitalize text-xs', planColors[subscriber.plan])}>
-                {subscriber.plan}
+                {planLabels[subscriber.plan]}
               </Badge>
               <Badge className={cn('capitalize text-xs', subscriberStatusColors[subscriber.status])}>
                 {subscriber.status}

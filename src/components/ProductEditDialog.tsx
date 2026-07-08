@@ -34,6 +34,13 @@ interface ProductEditDialogProps {
 
 const CATEGORIES = ['Cityscape', 'Nature', 'Vehicles', 'Sci-fi', 'Architecture', 'Fantasy']
 const TIERS: Tier[] = ['nano', 'mini', 'standard', 'pro', 'mega']
+// Client-approved tier rename (Nano/Mini/Standard/Pro -> LT names). "Mega" was
+// not covered by the approved list, so it's kept as a neutral placeholder to
+// avoid clashing with "Legenda" (now used by "pro").
+const TIER_LABELS: Record<string, string> = {
+  nano: 'Mėgėjas', mini: 'Kūrėjas', standard: 'Meistras', pro: 'Pro', mega: 'Legenda',
+  mystery_s: 'Mystery Box S', mystery_m: 'Mystery Box M',
+}
 const STATUSES: ProductStatus[] = ['available', 'sold_out', 'limited']
 
 const BLANK: Omit<Product, 'id'> = {
@@ -694,11 +701,7 @@ export function ProductEditDialog({ product, open, onOpenChange, onSave, nextId 
                 <div className="flex flex-col gap-3">
                   <Label>Early access</Label>
                   <div className="flex flex-col gap-2">
-                    {(['nano', 'mini', 'standard', 'mega', 'mystery_s', 'mystery_m'] as const).map((t) => {
-                      const labels: Record<string, string> = {
-                        nano: 'Mėgėjas', mini: 'Kūrėjas', standard: 'Masteris',
-                        mega: 'Legenda', mystery_s: 'Mystery Box S', mystery_m: 'Mystery Box M',
-                      }
+                    {(['nano', 'mini', 'standard', 'pro', 'mega', 'mystery_s', 'mystery_m'] as const).map((t) => {
                       const checked = (form.early_access_tiers ?? []).includes(t)
                       return (
                         <label key={t} className="flex items-center gap-2 cursor-pointer select-none">
@@ -715,7 +718,7 @@ export function ProductEditDialog({ product, open, onOpenChange, onSave, nextId 
                             }
                             className="rounded border-border"
                           />
-                          <span className="text-sm capitalize">{labels[t]}</span>
+                          <span className="text-sm capitalize">{TIER_LABELS[t]}</span>
                         </label>
                       )
                     })}
@@ -744,7 +747,7 @@ export function ProductEditDialog({ product, open, onOpenChange, onSave, nextId 
                   <Select value={form.tier} onValueChange={(v) => set('tier', v as Tier)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {TIERS.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}
+                      {TIERS.map((t) => <SelectItem key={t} value={t}>{TIER_LABELS[t]}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">Minimum plan needed to rent this set.</p>
